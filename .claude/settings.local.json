@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sw_vers)",
+      "Bash(npm --version)",
+      "Bash(touch \"/Users/manav/Developer/Toy projects/Research-paper Visualizer/backend/app/__init__.py\")",
+      "Bash(python3 -m venv .venv)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(.venv/bin/python -c ' *)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(curl -s -N -X POST http://localhost:8000/api/analyze/url -H 'Content-Type: application/json' -d '{\"url\":\"https://arxiv.org/abs/1706.03762\",\"mode\":\"dynamic\"}' --max-time 120)",
+      "Bash(pkill -f \"uvicorn app.main:app\")",
+      "Read(//Users/manav/Developer/Toy projects/**)",
+      "Bash(.venv/bin/python -c \"import app.main, app.graph, app.prompts, app.config, app.schemas; print\\('backend imports OK'\\)\")",
+      "Bash(tail -c 1500 \"/Users/manav/.claude/projects/-Users-manav-Developer-Toy-projects-Research-paper-Visualizer/e73479cd-a57b-4a64-9504-2b5e630b93d7/tool-results/bm67kejc6.txt\" && echo \"---- server log ----\" && grep -E \"\\\\[tokens\\\\]\" /tmp/pp-uvicorn2.log)",
+      "Read(//private/tmp/**)",
+      "Skill(dataviz)",
+      "Skill(dataviz:*)",
+      "Bash(node scripts/validate_palette.js \"#17735f\" --mode light --surface \"#ffffff\")",
+      "Bash(node -e ' *)"
+    ]
+  }
+}
