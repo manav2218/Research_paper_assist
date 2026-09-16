@@ -32,6 +32,18 @@ class Settings(BaseSettings):
     input_cost_per_1m: float = 0.15
     output_cost_per_1m: float = 0.60
 
+    # RAG: a paper is chunked and embedded into its own Qdrant collection
+    # (see docker-compose.yml — storage there is ephemeral, wiped on
+    # `docker compose down`) lazily, the first time it's asked about, so
+    # "Ask the paper" can retrieve just the relevant passages instead of
+    # stuffing the whole paper into every turn. If Qdrant isn't reachable,
+    # chat falls back to the old truncate-whole-paper behavior automatically.
+    qdrant_url: str = "http://localhost:6333"
+    embedding_model: str = "text-embedding-3-small"
+    rag_chunk_tokens: int = 300
+    rag_chunk_overlap_tokens: int = 50
+    rag_top_k: int = 6
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -4,7 +4,7 @@ Upload any research paper (a PDF, an arXiv link, or a PubMed Central link)
 and an LLM agent breaks it down into a clean, plain-language Markdown
 explainer you can read in minutes and export to PDF.
 
-**Stack:** React (Vite) · FastAPI · LangGraph · OpenAI · Tesseract OCR · PyMuPDF
+**Stack:** React (Vite) · FastAPI · LangGraph · OpenAI · Qdrant · Tesseract OCR · PyMuPDF
 
 ## How the agent works
 
@@ -61,7 +61,22 @@ brew install tesseract
 Without it the app still works for normal digital PDFs; scanned pages and
 figure text are simply skipped.
 
-### 3. Frontend
+### 3. Qdrant (optional, powers retrieval-grounded "Ask the paper")
+
+```bash
+docker compose up -d
+```
+
+The first time you ask a question about a paper, it's chunked and embedded
+(OpenAI `text-embedding-3-small`) into its own Qdrant collection, so that
+question and later ones retrieve just the relevant passages instead of
+stuffing the whole paper into every turn — papers nobody chats with are
+never indexed. Storage is **ephemeral by design** — no volume is mounted,
+so `docker compose down` deletes every collection and chunk. Without Qdrant
+running, chat automatically falls back to truncating the whole paper, as
+before.
+
+### 4. Frontend
 
 ```bash
 cd frontend
@@ -87,10 +102,10 @@ npm run dev        # opens on http://localhost:5173, proxies /api → :8000
 - `POST /api/analyze/url` — JSON `{ "url": "...", "mode": "fixed" }`.
 - Both stream newline-delimited JSON: `progress` events, then one
   `result` (with `markdown` + `meta`) or `error`.
-- `GET /api/health` — reports model, key presence, and OCR availability.
+- `GET /api/health` — reports model, key presence, OCR, and Qdrant availability.
 
 ## Configuration
 
 Everything lives in `backend/.env` (see `.env.example`): model id, token
-budgets for the direct-vs-condense router, chunk sizes, OCR limits, and
-upload limits.
+budgets for the direct-vs-condense router, chunk sizes, OCR limits, upload
+limits, and the RAG/Qdrant settings.

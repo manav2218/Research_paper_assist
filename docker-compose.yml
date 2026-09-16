@@ -1,0 +1,11 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333" # REST API
+      - "6334:6334" # gRPC API
+    # Deliberately no volume mount: Qdrant's storage lives only in the
+    # container's writable layer, so `docker compose down` (which removes
+    # the container) wipes every collection and chunk. `docker compose stop`
+    # / `start` still preserves data across a pause, since the container
+    # itself isn't removed until `down`.

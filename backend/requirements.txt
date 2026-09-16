@@ -11,3 +11,5 @@ tiktoken>=0.7
 langgraph>=0.2.20
 langchain-core>=0.3
 langchain-openai>=0.2
+openai>=1.30
+qdrant-client>=1.9

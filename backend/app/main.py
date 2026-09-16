@@ -23,6 +23,7 @@ from .ingestion import (
     tesseract_available,
 )
 from .schemas import AnalyzeUrlRequest, ChatRequest, OutlineMode
+from . import vectorstore
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -44,12 +45,13 @@ PAPER_STORE: OrderedDict[str, dict] = OrderedDict()
 MAX_STORED_PAPERS = 20
 
 
-def _remember_paper(content: str, title: str) -> str:
+def _remember_paper(content: str, title: str, raw_text: str) -> tuple[str, Optional[str]]:
     paper_id = uuid4().hex
-    PAPER_STORE[paper_id] = {"content": content, "title": title}
+    PAPER_STORE[paper_id] = {"content": content, "title": title, "raw_text": raw_text}
+    evicted_id = None
     while len(PAPER_STORE) > MAX_STORED_PAPERS:
-        PAPER_STORE.popitem(last=False)
-    return paper_id
+        evicted_id, _ = PAPER_STORE.popitem(last=False)
+    return paper_id, evicted_id
 
 
 STAGE_MESSAGES = {
@@ -138,9 +140,15 @@ async def _run_pipeline(
             )
 
         # Keep the paper content around so /api/chat can answer follow-ups.
-        paper_id = _remember_paper(
-            final_state.get("content") or doc.text, doc.title_guess
+        # It's only chunked/embedded into Qdrant lazily, on the first chat
+        # question about it (see the /api/chat handler) — most analyzed
+        # papers are never chatted with, so there's no point paying an
+        # indexing cost for them here.
+        paper_id, evicted_id = _remember_paper(
+            final_state.get("content") or doc.text, doc.title_guess, doc.text
         )
+        if evicted_id:
+            await vectorstore.delete_paper(evicted_id)
 
         yield _event(
             type="result",
@@ -225,8 +233,13 @@ async def chat(request: ChatRequest):
             )
             return
         try:
+            settings = get_settings()
+            chunks = await vectorstore.retrieve_relevant_chunks(
+                request.paper_id, paper["raw_text"], request.question, settings.rag_top_k
+            )
+            content = "\n\n---\n\n".join(chunks) if chunks else paper["content"]
             async for piece in stream_chat_answer(
-                paper["content"],
+                content,
                 paper["title"],
                 request.question,
                 [turn.model_dump() for turn in request.history],
@@ -252,4 +265,5 @@ async def health():
         "model": settings.openai_model,
         "openai_key_configured": bool(settings.openai_api_key),
         "ocr_available": tesseract_available(),
+        "qdrant_available": await vectorstore.qdrant_available(),
     }
